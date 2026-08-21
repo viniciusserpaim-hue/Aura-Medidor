@@ -1,1 +1,530 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medidor de Aura · Frio e Calculista</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0a0e17;
+      background-image:
+        linear-gradient(135deg, rgba(10, 14, 23, 0.85), rgba(10, 14, 23, 0.95)),
+        url('https://media.gettyimages.com/id/2217797117/pt/v%C3%ADdeo/trippy-bokeh-spots-and-particles-on-pink-and-blue-gradient-with-light-leaks-4k-stok-video.jpg?s=640x640&k=20&c=VZAQTVx4iP68AYyyh2oZTcw4YPGrupsEsdJKyhuiNg8=');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      overflow: hidden;
+      position: relative;
+      color: #e0e7ff;
+    }
+
+    .quiz-card {
+      position: relative;
+      z-index: 1;
+      width: 90%;
+      max-width: 600px;
+      background: rgba(20, 28, 40, 0.55);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 24px;
+      padding: 2.5rem 2rem;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      transition: all 0.3s ease;
+    }
+    .quiz-card.shake {
+      animation: cardShake 0.3s ease-in-out;
+    }
+    @keyframes cardShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-3px); }
+      75% { transform: translateX(3px); }
+    }
+
+    h1 {
+      font-size: 2rem;
+      letter-spacing: 2px;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: #ffffff;
+      margin-bottom: 0.3rem;
+    }
+    .subtitle {
+      font-size: 0.95rem;
+      letter-spacing: 1px;
+      color: #a0b4c8;
+      margin-bottom: 2rem;
+    }
+
+    .progress-container {
+      width: 100%;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 3px;
+      margin-bottom: 1.5rem;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: #4aa8c7;
+      border-radius: 3px;
+      transition: width 0.4s ease;
+    }
+
+    .question-counter {
+      font-size: 0.8rem;
+      color: #7a94a8;
+      letter-spacing: 1px;
+      margin-bottom: 1.2rem;
+      text-transform: uppercase;
+    }
+
+    .question-text {
+      font-size: 1.3rem;
+      font-weight: 500;
+      margin-bottom: 2rem;
+      color: #f0f6fc;
+      min-height: 3em;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    .option-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #ccd6e0;
+      padding: 0.8rem 1.2rem;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 400;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+      letter-spacing: 0.3px;
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+    }
+    .option-btn:hover:not(:disabled) {
+      background: rgba(0, 180, 216, 0.08);
+      border-color: rgba(0, 180, 216, 0.3);
+      transform: translateY(-1px);
+    }
+    .option-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+    .option-btn.selected {
+      background: rgba(0, 180, 216, 0.15);
+      border-color: #4aa8c7;
+    }
+    .option-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    .reaction {
+      margin-top: 1.5rem;
+      font-size: 1rem;
+      letter-spacing: 0.5px;
+      color: #8ecae6;
+      min-height: 1.8em;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .reaction.show {
+      opacity: 1;
+      animation: fadeSlide 0.3s ease;
+    }
+    @keyframes fadeSlide {
+      0% { opacity: 0; transform: translateY(4px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-container {
+      display: none;
+      animation: fadeIn 0.4s ease;
+    }
+    .result-container.show {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .result-percentage {
+      font-size: 3.2rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0.5rem 0;
+    }
+    .result-label {
+      font-size: 1.2rem;
+      letter-spacing: 1px;
+      color: #b0c4d8;
+      margin-bottom: 1rem;
+    }
+    .result-description {
+      font-size: 1rem;
+      color: #8aa0b8;
+      margin-bottom: 2rem;
+      max-width: 85%;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .restart-btn {
+      background: transparent;
+      border: 1px solid rgba(0, 180, 216, 0.4);
+      color: #b0e0f0;
+      padding: 0.7rem 1.8rem;
+      border-radius: 30px;
+      font-size: 0.9rem;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .restart-btn:hover {
+      background: rgba(0, 180, 216, 0.1);
+    }
+
+    /* Emoji central suave */
+    .aura-emoji {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 4rem;
+      pointer-events: none;
+      z-index: 100;
+      opacity: 0;
+      animation: auraAppear 0.5s ease-out forwards;
+    }
+    @keyframes auraAppear {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+      50% { opacity: 0.6; transform: translate(-50%, -50%) scale(1.05); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.2); }
+    }
+
+    /* Partículas leves */
+    .burst-particle {
+      position: absolute;
+      width: 3px;
+      height: 3px;
+      background: #fff;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 10;
+      animation: burst 0.5s ease-out forwards;
+      opacity: 0.5;
+    }
+    @keyframes burst {
+      0% { transform: translate(0, 0) scale(1); opacity: 0.5; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="quiz-card" id="quizCard">
+    <h1>Medidor de Aura</h1>
+    <p class="subtitle">Frio &amp; Calculista</p>
+
+    <div class="progress-container">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <div class="question-counter" id="questionCounter">Pergunta 1/10</div>
+
+    <div class="question-text" id="questionText"></div>
+
+    <div class="options" id="optionsContainer"></div>
+
+    <div class="reaction" id="reaction"></div>
+
+    <div class="result-container" id="resultContainer">
+      <div class="result-percentage" id="resultPercentage">0</div>
+      <div class="result-label" id="resultLabel">Aura</div>
+      <p class="result-description" id="resultDescription"></p>
+      <button class="restart-btn" id="restartBtn">Recalcular</button>
+    </div>
+  </div>
+
+  <script>
+    const questions = [
+      { text: "Você está em uma reunião que poderia ser um e-mail. O que faz?",
+        options: [
+          { text: "Calculo o custo da reunião por minuto e compartilho mentalmente.", score: 3 },
+          { text: "Permaneço em silêncio absoluto, observando.", score: 2 },
+          { text: "Saio no momento exato em que o relógio marca a hora.", score: 1 },
+          { text: "Finjo que estou prestando atenção, mas planejo o almoço.", score: 0 }
+        ] },
+      { text: "Você está perdido em uma cidade desconhecida. O que faz?",
+        options: [
+          { text: "Uso a posição do sol e a direção do vento.", score: 3 },
+          { text: "Ando em linha reta até achar algo conhecido.", score: 2 },
+          { text: "Entro em uma loja e pergunto com tom monótono.", score: 1 },
+          { text: "Aceito que agora moro aqui.", score: 0 }
+        ] },
+      { text: "Um amigo chora no seu ombro. Sua atitude?",
+        options: [
+          { text: "\"Chorar é ineficiente. Aqui está um lenço.\"", score: 3 },
+          { text: "Ofereço dados estatísticos sobre superação.", score: 2 },
+          { text: "Fico parado, sem reação.", score: 1 },
+          { text: "Dou um tapinha nas costas e falo \"vai passar\".", score: 0 }
+        ] },
+      { text: "Alguém te elogia. Sua resposta:",
+        options: [
+          { text: "\"Obrigado. Seus dados foram registrados.\"", score: 3 },
+          { text: "\"Agradeço, mas não altera meu planejamento.\"", score: 2 },
+          { text: "Apenas aceno com a cabeça.", score: 1 },
+          { text: "Sorrio e desvio o olhar.", score: 0 }
+        ] },
+      { text: "Seu celular cai na privada. Ação:",
+        options: [
+          { text: "Desligo, seco, e calculo o custo do reparo.", score: 3 },
+          { text: "Jogo arroz e finjo que nada aconteceu.", score: 2 },
+          { text: "Compro outro imediatamente.", score: 1 },
+          { text: "Choro por 30 minutos.", score: 0 }
+        ] },
+      { text: "Um desconhecido te conta um segredo. Você:",
+        options: [
+          { text: "\"Não pedi essa informação.\"", score: 3 },
+          { text: "\"Vou armazenar e esquecer.\"", score: 2 },
+          { text: "Fico quieto e nunca mais toco no assunto.", score: 1 },
+          { text: "Conto para todo mundo.", score: 0 }
+        ] },
+      { text: "Sua comida chega errada no restaurante. Você:",
+        options: [
+          { text: "\"Eu pedi X. O erro custa 5 minutos para todos.\"", score: 3 },
+          { text: "Como mesmo assim.", score: 2 },
+          { text: "Chamo o garçom e explico friamente.", score: 1 },
+          { text: "Devolvo e vou embora.", score: 0 }
+        ] },
+      { text: "Você está em um encontro e a pessoa fala sem parar. O que faz?",
+        options: [
+          { text: "\"Seu discurso tem 87% de informação irrelevante.\"", score: 3 },
+          { text: "Desligo mentalmente.", score: 2 },
+          { text: "Interrompo com um \"hmm\".", score: 1 },
+          { text: "Finjo interesse e sorrio.", score: 0 }
+        ] },
+      { text: "Alguém te desafia para uma briga. Você:",
+        options: [
+          { text: "\"A luta é ineficiente. Prefiro resolver no xadrez.\"", score: 3 },
+          { text: "Analiso a força do oponente.", score: 2 },
+          { text: "Fico parado e encaro.", score: 1 },
+          { text: "Saio correndo.", score: 0 }
+        ] },
+      { text: "Você vê uma criança chorando no mercado. O que faz?",
+        options: [
+          { text: "\"Choro é uma tática de manipulação ineficiente.\"", score: 3 },
+          { text: "Ignoro e sigo meu caminho.", score: 2 },
+          { text: "Olho com expressão neutra.", score: 1 },
+          { text: "Tento acalmar com palhaçada.", score: 0 }
+        ] }
+    ];
+
+    const reactions = [
+      "🧊 Anotado.",
+      "❄️ Calculando...",
+      "🫥 Registrado.",
+      "🐉 Interessante.",
+      "🧊 Frieza detectada.",
+      "❄️ Dados armazenados.",
+      "🫥 Sem emoção.",
+      "🐉 Processando escolha.",
+      "🧊 Análise concluída.",
+      "❄️ Escolha fria."
+    ];
+    const highScoreReactions = [
+      "🧊 Extremamente calculista.",
+      "❄️ Frieza absoluta.",
+      "🐉 Nível de gelo.",
+      "🫥 Resposta gélida.",
+      "❄️ Seu coração congelou.",
+      "🧊 Precisão cirúrgica.",
+      "🐉 Zero emoção detectada."
+    ];
+
+    const auraEmojis = ["🐉", "🧿", "🔮", "❄️", "🫥", "🌌", "🧊", "⚡"];
+
+    let current = 0;
+    let totalAura = 0;
+    let questionStartTime;
+
+    const quizCard = document.getElementById('quizCard');
+    const progressBar = document.getElementById('progressBar');
+    const questionCounter = document.getElementById('questionCounter');
+    const questionText = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const reactionDiv = document.getElementById('reaction');
+    const resultContainer = document.getElementById('resultContainer');
+    const resultPercentage = document.getElementById('resultPercentage');
+    const resultLabel = document.getElementById('resultLabel');
+    const resultDescription = document.getElementById('resultDescription');
+    const restartBtn = document.getElementById('restartBtn');
+
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function createBurst(x, y, count = 4) {
+      for (let i = 0; i < count; i++) {
+        const particle = document.createElement('div');
+        particle.classList.add('burst-particle');
+        const angle = Math.random() * 2 * Math.PI;
+        const distance = 20 + Math.random() * 30;
+        particle.style.setProperty('--dx', Math.cos(angle) * distance + 'px');
+        particle.style.setProperty('--dy', Math.sin(angle) * distance + 'px');
+        particle.style.left = x + 'px';
+        particle.style.top = y + 'px';
+        document.body.appendChild(particle);
+        setTimeout(() => particle.remove(), 500);
+      }
+    }
+
+    function showCentralEmoji() {
+      const emoji = auraEmojis[Math.floor(Math.random() * auraEmojis.length)];
+      const el = document.createElement('div');
+      el.classList.add('aura-emoji');
+      el.textContent = emoji;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 600);
+    }
+
+    function showReaction(message, points) {
+      reactionDiv.textContent = `${message} +${points} aura`;
+      reactionDiv.classList.add('show');
+      setTimeout(() => reactionDiv.classList.remove('show'), 1000);
+    }
+
+    function updateProgress() {
+      const progress = ((current) / questions.length) * 100;
+      progressBar.style.width = progress + '%';
+      questionCounter.textContent = `Pergunta ${current + 1}/${questions.length}`;
+    }
+
+    function renderQuestion() {
+      if (current >= questions.length) {
+        showResult();
+        return;
+      }
+      const q = questions[current];
+      questionText.textContent = q.text;
+      optionsContainer.innerHTML = '';
+      const shuffledOptions = shuffleArray([...q.options]);
+      shuffledOptions.forEach((opt) => {
+        const btn = document.createElement('button');
+        btn.classList.add('option-btn');
+        btn.textContent = opt.text;
+        btn.addEventListener('click', () => selectAnswer(btn, opt.score));
+        optionsContainer.appendChild(btn);
+      });
+      updateProgress();
+      reactionDiv.classList.remove('show');
+      reactionDiv.textContent = '';
+      // Marca o tempo inicial da pergunta
+      questionStartTime = Date.now();
+    }
+
+    function selectAnswer(btn, score) {
+      const allBtns = document.querySelectorAll('.option-btn');
+      allBtns.forEach(b => b.disabled = true);
+
+      btn.classList.add('selected');
+
+      // Calcula tempo decorrido
+      const elapsed = (Date.now() - questionStartTime) / 1000; // em segundos
+      // Bônus por velocidade
+      const speedBonus = elapsed < 2 ? 15 : (elapsed < 5 ? 5 : 0);
+      // Bônus por resposta muito fria (score 3) com chance de dobro
+      const coldBonus = (score === 3 && Math.random() < 0.3) ? 30 : 0;
+      // Pontuação total desta resposta
+      const points = score * 20 + speedBonus + coldBonus;
+
+      totalAura += points;
+
+      // Efeitos visuais
+      const rect = btn.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      createBurst(x, y, score >= 3 ? 6 : 3);
+
+      let message;
+      if (score >= 3) {
+        quizCard.classList.add('shake');
+        setTimeout(() => quizCard.classList.remove('shake'), 300);
+        message = highScoreReactions[Math.floor(Math.random() * highScoreReactions.length)];
+        showCentralEmoji();
+      } else {
+        message = reactions[Math.floor(Math.random() * reactions.length)];
+      }
+      if (coldBonus > 0) {
+        message += " ⚡ Surto de Aura!";
+      }
+
+      showReaction(message, points);
+
+      setTimeout(() => {
+        current++;
+        renderQuestion();
+      }, 1000);
+    }
+
+    function showResult() {
+      resultPercentage.textContent = totalAura;
+      if (totalAura < 200) {
+        resultLabel.textContent = 'Aura Beta';
+        resultDescription.textContent = 'Você ainda está iniciando no caminho frio. Sua aura é fraca, mas existe.';
+      } else if (totalAura < 400) {
+        resultLabel.textContent = 'Aura Alpha';
+        resultDescription.textContent = 'Sua aura é estável e calculista. Você já domina a impassibilidade básica.';
+      } else if (totalAura < 600) {
+        resultLabel.textContent = 'Aura Sigma';
+        resultDescription.textContent = 'Você transcendeu o comum. Sua aura fria é notável e temida.';
+      } else if (totalAura < 800) {
+        resultLabel.textContent = 'Aura Primordial';
+        resultDescription.textContent = 'Sua frieza é ancestral. Você calcula tudo e todos, sem esforço.';
+      } else {
+        resultLabel.textContent = 'Aura Cósmica';
+        resultDescription.textContent = 'Você é uma entidade fria e calculista de outro plano. A aura é absoluta.';
+      }
+      resultContainer.classList.add('show');
+      questionText.style.display = 'none';
+      optionsContainer.style.display = 'none';
+      progressBar.style.width = '100%';
+    }
+
+    function restartQuiz() {
+      current = 0;
+      totalAura = 0;
+      resultContainer.classList.remove('show');
+      questionText.style.display = 'block';
+      optionsContainer.style.display = 'flex';
+      shuffleArray(questions);
+      renderQuestion();
+    }
+
+    // Inicialização
+    shuffleArray(questions);
+    restartBtn.addEventListener('click', restartQuiz);
+    renderQuestion();
+  </script>
+</body>
+</html>
